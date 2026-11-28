@@ -1,0 +1,106 @@
+// Esquema de datos del sistema de tickets de la Serenata de Cafayate.
+// Motor: SQLite en desarrollo. Para producción se cambia el `provider` a
+// "postgresql" (Supabase) sin tocar los modelos.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Persona registrada que puede comprar entradas.
+model User {
+  id           String   @id @default(cuid())
+  dni          String   @unique
+  nombre       String
+  apellido     String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("user") // "user" | "admin"
+  createdAt    DateTime @default(now())
+  tickets      Ticket[]
+}
+
+/// Cada noche de la Serenata.
+model Event {
+  id       String   @id @default(cuid())
+  nombre   String
+  fecha    DateTime
+  orden    Int      @unique // 1, 2, 3
+  sectores Sector[]
+  tickets  Ticket[]
+}
+
+/// Ubicacion/sector dentro de una noche, con su precio y capacidad.
+model Sector {
+  id             String   @id @default(cuid())
+  eventId        String
+  event          Event    @relation(fields: [eventId], references: [id])
+  tipo           String // "PREFERENCIAL" | "PLATEA" | "POPULAR"
+  precio         Int // en pesos argentinos
+  capacidad      Int
+  numerado       Boolean  @default(true) // si tiene butacas elegibles en un plano
+  filas          Int      @default(0) // dimensiones del plano
+  butacasPorFila Int      @default(0)
+  tickets        Ticket[]
+  seats          Seat[]
+
+  @@unique([eventId, tipo])
+}
+
+/// Butaca individual de un sector numerado (fila + numero).
+model Seat {
+  id       String   @id @default(cuid())
+  sectorId String
+  sector   Sector   @relation(fields: [sectorId], references: [id])
+  fila     String // "A", "B", ...
+  numero   Int
+  tickets  Ticket[]
+
+  @@unique([sectorId, fila, numero])
+  @@index([sectorId])
+}
+
+/// Contenido editable del inicio: noticias, sponsors y anuncios destacados.
+/// El admin los crea y ordena desde el panel; la landing muestra los visibles.
+model Publicacion {
+  id        String   @id @default(cuid())
+  tipo      String // "NOTICIA" | "SPONSOR" | "ANUNCIO"
+  titulo    String?
+  cuerpo    String?
+  imagenUrl String?
+  enlace    String?
+  orden     Int      @default(0)
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tipo, visible])
+}
+
+/// Una entrada. Puede estar reservada (hold temporal), pagada o ya usada.
+model Ticket {
+  id            String    @id @default(cuid())
+  userId        String?
+  user          User?     @relation(fields: [userId], references: [id])
+  eventId       String
+  event         Event     @relation(fields: [eventId], references: [id])
+  sectorId      String
+  sector        Sector    @relation(fields: [sectorId], references: [id])
+  seatId        String? // butaca especifica (sectores numerados)
+  seat          Seat?     @relation(fields: [seatId], references: [id])
+  estado        String    @default("RESERVADA") // RESERVADA | PAGADA | USADA | EXPIRADA
+  dni           String // titular de la entrada (para el limite por DNI y el QR)
+  precio        Int // precio pagado (puede diferir del actual por descuentos)
+  holdExpiresAt DateTime? // vencimiento de la reserva temporal
+  usedAt        DateTime?
+  usedGate      String? // puerta donde se valido
+  createdAt     DateTime  @default(now())
+
+  @@index([dni, eventId])
+  @@index([estado])
+  @@index([seatId])
+}

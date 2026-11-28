@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Comportamiento clasico: las paginas que leen la base o la sesion son
+  // dinamicas (no se cachean en build). Mas simple para este proyecto.
   turbopack: {
     rules: {
       "*.css": {
