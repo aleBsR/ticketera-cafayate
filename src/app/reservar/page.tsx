@@ -187,7 +187,7 @@ export default function ReservarPage() {
     <div className="mx-auto max-w-2xl px-4 py-10">
       <Pasos actual={paso} />
 
-      {error && (
+      {error && paso !== "seleccion" && (
         <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
@@ -302,6 +302,12 @@ export default function ReservarPage() {
             <span className="text-stone-500">Total estimado</span>
             <strong className="text-xl">{pesos(totalEstimado)}</strong>
           </div>
+
+          {error && (
+            <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
 
           <button
             onClick={continuar}
