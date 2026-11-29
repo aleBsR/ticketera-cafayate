@@ -135,23 +135,28 @@ export default function ReservarPage() {
   async function crearReserva() {
     setError(null);
     setLoading(true);
-    const res = await fetch("/api/reservar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        eventOrden: ordenSel,
-        seatIds: seleccionadas.map((s) => s.id),
-        cafayate,
-      }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      setError(data.error ?? "No se pudo reservar.");
-      return;
+    try {
+      const res = await fetch("/api/reservar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventOrden: ordenSel,
+          seatIds: seleccionadas.map((s) => s.id),
+          cafayate,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "No se pudo reservar. Proba de nuevo.");
+        return;
+      }
+      setReserva(data);
+      setPaso("pago");
+    } catch {
+      setError("Hubo un problema de conexion. Proba de nuevo.");
+    } finally {
+      setLoading(false);
     }
-    setReserva(data);
-    setPaso("pago");
   }
 
   function continuar() {
@@ -168,19 +173,24 @@ export default function ReservarPage() {
     if (!reserva) return;
     setError(null);
     setLoading(true);
-    const res = await fetch("/api/pagar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticketIds: reserva.ticketIds }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      setError(data.error ?? "No se pudo completar el pago.");
-      return;
+    try {
+      const res = await fetch("/api/pagar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticketIds: reserva.ticketIds }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "No se pudo completar el pago. Proba de nuevo.");
+        return;
+      }
+      setEntradas(data.entradas);
+      setPaso("listo");
+    } catch {
+      setError("Hubo un problema de conexion. Proba de nuevo.");
+    } finally {
+      setLoading(false);
     }
-    setEntradas(data.entradas);
-    setPaso("listo");
   }
 
   return (

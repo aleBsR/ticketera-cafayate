@@ -148,6 +148,12 @@ export async function pagar(
         include: { event: true, sector: true },
       });
       if (!t) throw new ReglaNegocioError("NO_EXISTE", "La entrada no existe.");
+      // Idempotencia: si ya esta pagada o usada, devolvemos su token sin
+      // re-procesar (cubre el reintento tras una respuesta perdida).
+      if (t.estado === "PAGADA" || t.estado === "USADA") {
+        tokens.push({ ticketId: t.id, token: tokenDeTicket(t) });
+        continue;
+      }
       const vencida =
         t.estado === "EXPIRADA" ||
         (t.estado === "RESERVADA" && t.holdExpiresAt != null && t.holdExpiresAt < now);
